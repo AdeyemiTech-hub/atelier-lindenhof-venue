@@ -4,6 +4,8 @@
 
 ![Screens](docs/screens.jpg)
 
+Showcase video: [docs/showcase.mp4](docs/showcase.mp4)
+
 ## What it does
 
 - **Scroll story:** seven full-screen scenes from 18:00 to 23:30 (arriving, reception, dinner, finger food, desserts, first dance, farewell). As you scroll, the photos crossfade with a slow push-in, so the same hall changes like a time-lapse of the night.
