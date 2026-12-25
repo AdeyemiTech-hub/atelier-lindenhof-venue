@@ -1,20 +1,36 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect, useCallback } from "react";
 import { motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "motion/react";
-import { EVENING, type Chapter } from "../data/evening";
+import { EVENING, TOUR_DURATION, type Chapter } from "../data/evening";
 
-/**
- * The scroll story: a tall track with a sticky stage. Each chapter of the evening
- * owns an equal slice of the scroll; photos crossfade with a slow push-in,
- * and the evening clock tracks where the visitor is in the night.
- */
 export default function Story({ onBook }: { onBook: () => void }) {
   const track = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   const [active, setActive] = useState(0);
+  const [ready, setReady] = useState(false);
   const n = EVENING.length;
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const onReady = () => setReady(true);
+    v.addEventListener("canplaythrough", onReady);
+    if (v.readyState >= 4) setReady(true);
+    return () => v.removeEventListener("canplaythrough", onReady);
+  }, []);
+
+  const seekTo = useCallback((progress: number) => {
+    const v = videoRef.current;
+    if (!v || !ready) return;
+    const t = Math.min(progress * TOUR_DURATION, TOUR_DURATION - 0.01);
+    if (Math.abs(v.currentTime - t) > 0.03) {
+      v.currentTime = t;
+    }
+  }, [ready]);
 
   useMotionValueEvent(scrollYProgress, "change", (p) => {
     setActive(Math.min(n - 1, Math.max(0, Math.floor(p * n * 0.9999))));
+    seekTo(p);
   });
 
   const jump = (i: number) => {
@@ -27,9 +43,16 @@ export default function Story({ onBook }: { onBook: () => void }) {
   return (
     <section ref={track} className="story" style={{ height: `${n * 100}svh` }} aria-label="Ein Abend im Atelier Lindenhof">
       <div className="stage">
-        {EVENING.map((c, i) => (
-          <Scene key={c.time} c={c} i={i} n={n} p={scrollYProgress} />
-        ))}
+        <video
+          ref={videoRef}
+          className="tour-video"
+          src="./tour.mp4"
+          muted
+          playsInline
+          preload="auto"
+          aria-hidden
+        />
+        {!ready && <div className="tour-loading">Laden…</div>}
         <div className="stage-shade" />
 
         <header className="brand">
@@ -49,19 +72,6 @@ export default function Story({ onBook }: { onBook: () => void }) {
         <Clock active={active} p={scrollYProgress} onJump={jump} />
       </div>
     </section>
-  );
-}
-
-function Scene({ c, i, n, p }: { c: Chapter; i: number; n: number; p: MotionValue<number> }) {
-  const a = i / n;
-  const b = (i + 1) / n;
-  const f = 0.35 / n; // crossfade width
-  const opacity = useTransform(p, i === 0 ? [b - f, b] : i === n - 1 ? [a - f, a] : [a - f, a, b - f, b], i === 0 ? [1, 0] : i === n - 1 ? [0, 1] : [0, 1, 1, 0]);
-  const scale = useTransform(p, [a - f, b], [1.12, 1.0]);
-  return (
-    <motion.div className="scene" style={{ opacity, zIndex: i }}>
-      <motion.img src={c.img} alt="" style={{ scale, objectPosition: c.focus }} draggable={false} />
-    </motion.div>
   );
 }
 
