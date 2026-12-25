@@ -54,11 +54,9 @@ const Booking = forwardRef<HTMLElement>(function Booking(_, ref) {
           </div>
           <div className="cal-nav">
             <button onClick={() => move(-1)} disabled={atStart} aria-label="Vorheriger Monat"><ChevronLeft size={18} /></button>
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.strong key={`${view.y}-${view.m}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }}>
-                {MONTHS[view.m]} {view.y}
-              </motion.strong>
-            </AnimatePresence>
+            <motion.strong key={`${view.y}-${view.m}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} aria-live="polite">
+              {MONTHS[view.m]} {view.y}
+            </motion.strong>
             <button onClick={() => move(1)} aria-label="Nächster Monat" data-film="next-month"><ChevronRight size={18} /></button>
           </div>
           <div className="cal-grid" role="grid">
